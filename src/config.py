@@ -1,0 +1,105 @@
+"""
+config.py — one place for every path and setting in the project.
+
+Every other script does `from config import ...`, so if a folder or a
+setting changes, we change it here once instead of in ten files.
+"""
+from pathlib import Path
+
+# ---------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------
+# __file__ is this file (src/config.py). .parent is src/, .parent again
+# is the project root. This works on any computer, wherever the folder is.
+ROOT = Path(__file__).resolve().parent.parent
+
+DATA_RAW = ROOT / "data" / "raw"
+DATA_PROCESSED = ROOT / "data" / "processed"
+RESULTS = ROOT / "results"
+
+# Raw inputs
+BLOOMBERG_FILE = DATA_RAW / "cleaned_ftse100_data.csv"   # all 91 firms, missing values kept
+OLD_PANEL_FILE = DATA_RAW / "Data with macro.csv"        # dissertation file: only used for Total Asset
+MACRO_FILE = DATA_RAW / "Macro.xlsx"
+
+# Processed outputs (one per step)
+CLEAN_PANEL_FILE = DATA_PROCESSED / "panel_clean.csv"      # step 01
+FEATURE_PANEL_FILE = DATA_PROCESSED / "panel_features.csv" # step 02
+MACRO_MONTHLY_FILE = DATA_PROCESSED / "macro_monthly.csv"  # step 02b
+MODEL_PANEL_FILE = DATA_PROCESSED / "panel_model.csv"      # step 03
+
+# ---------------------------------------------------------------------
+# Universe
+# ---------------------------------------------------------------------
+# Investment trusts are funds, not operating companies: their "book value"
+# is a portfolio of other shares. Standard practice is to exclude them.
+EXCLUDE_TICKERS = ["PSH LN Equity", "SMT LN Equity"]
+
+# Banks and insurers: kept in the main sample, but listed so we can run a
+# robustness check without them (they have no EBITDA/interest, FCF yield).
+FINANCIALS = ["ADM LN Equity", "AV  LN Equity", "BARC LN Equity", "BEZ LN Equity",
+              "HSBA LN Equity", "HSX LN Equity", "LGEN LN Equity", "LLOY LN Equity",
+              "MNG LN Equity", "NWG LN Equity", "PHNX LN Equity", "PRU LN Equity",
+              "STAN LN Equity"]
+
+# ---------------------------------------------------------------------
+# Column groups (names exactly as Bloomberg exported them)
+# ---------------------------------------------------------------------
+PRICE_COL = "PX_LAST"
+
+# Market-based: known on the day they are recorded
+MARKET_COLS = ["PX_VOLUME", "BETA_ADJ_OVERRIDABLE", "VOLATILITY_30D", "VOLATILITY_90D"]
+
+# Accounting: published with a delay, lagged in step 02
+ACCOUNTING_COLS = [
+    "PX_TO_BOOK_RATIO", "BOOK_VAL_PER_SH", "EBITDA_TO_TOT_INT_EXP", "IS_EPS",
+    "PE_RATIO", "REVENUE_PER_SH", "TOT_DEBT_TO_TOT_EQY", "FREE_CASH_FLOW_YIELD",
+    "RETURN_ON_ASSET", "Total Asset",
+]
+
+MACRO_COLS = ["CPI", "GILT", "VIX", "EURGBP", "GDP", "UNEMP", "TRADE BALANCE", "CCI"]
+
+# ---------------------------------------------------------------------
+# Lags (in months) = when each number was actually public
+# ---------------------------------------------------------------------
+ACCOUNTING_LAG_MONTHS = 4   # UK firms publish results ~2-4 months after period end
+
+# Macro: the Excel file stamps each value on its REFERENCE period (e.g. Q2 GDP
+# in June), but ONS publishes it weeks later. Lag = months until it was public.
+MACRO_LAGS = {
+    "CPI": 1,             # month m CPI released mid-month m+1
+    "GILT": 0,            # market price, known immediately
+    "VIX": 0,             # market price
+    "EURGBP": 0,          # market price
+    "GDP": 2,             # quarter ending in m: first estimate ~6 weeks later
+    "UNEMP": 2,           # 3 months to m: published ~6 weeks later
+    "TRADE BALANCE": 2,   # month m: published ~6 weeks later
+    "CCI": 0,             # GfK confidence: published at the end of the same month
+}
+
+# ---------------------------------------------------------------------
+# Features (built in step 02) and target
+# ---------------------------------------------------------------------
+FEATURE_COLS = [
+    "bm", "ep", "cfp", "sp",                  # valuation
+    "roa", "int_cov", "lev",                  # profitability, coverage, leverage
+    "log_assets", "asset_growth",             # size, investment
+    "beta", "vol_30d", "vol_90d", "log_volume",  # risk and trading
+    "rev_1m", "mom_6m", "mom_12m",            # past returns
+]
+TARGET_COL = "fut_ret"
+
+# ---------------------------------------------------------------------
+# Sample and out-of-sample design
+# ---------------------------------------------------------------------
+MIN_STOCKS_PER_MONTH = 30
+FIRST_TEST_YEAR = 2013      # first year we forecast "for real"
+VALIDATION_YEARS = 3        # tuning window just before each test year
+RANDOM_SEED = 42
+
+# ---------------------------------------------------------------------
+# Results (Lesson 4)
+# ---------------------------------------------------------------------
+PREDICTIONS_FILE = RESULTS / "predictions.csv"
+# GKX's 3-characteristic OLS benchmark: size, value, momentum
+OLS3_FEATURES = ["log_assets", "bm", "mom_12m"]

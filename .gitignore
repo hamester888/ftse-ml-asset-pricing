@@ -1,0 +1,20 @@
+# --- Data: Bloomberg data is licensed, never upload it ---
+data/raw/
+data/processed/
+*.xlsx
+*.csv
+*.parquet
+
+# --- Old dissertation files (notebook outputs contain Bloomberg data) ---
+archive/
+paper/*.pdf
+
+# --- Python clutter ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# --- Editor / OS files ---
+.vscode/
+.DS_Store
+Thumbs.db
