@@ -20,8 +20,9 @@ Two input sets ("specs") are run for every model:
 Validation score = R² against a forecast of zero (the GKX measure):
     R² = 1 - sum((r - r_hat)²) / sum(r²)
 
-Run:     python src/step04_models.py        (takes several minutes)
-Output:  results/predictions.csv
+Run:     python src/step04_models.py        (takes about 15 minutes)
+Output:  results/predictions.csv   (forecasts)
+         results/hyperparams.csv   (winning settings, per test year and model)
 """
 import time
 from itertools import product
@@ -34,8 +35,8 @@ from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegresso
 from sklearn.linear_model import ElasticNet, HuberRegressor, LinearRegression
 from sklearn.pipeline import make_pipeline
 
-from config import (MODEL_PANEL_FILE, PREDICTIONS_FILE, RESULTS, FEATURE_COLS,
-                    MACRO_COLS, TARGET_COL, OLS3_FEATURES, RANDOM_SEED)
+from config import (MODEL_PANEL_FILE, PREDICTIONS_FILE, HYPERPARAMS_FILE, RESULTS,
+                    FEATURE_COLS, MACRO_COLS, TARGET_COL, OLS3_FEATURES, RANDOM_SEED)
 from splits import yearly_splits
 
 
@@ -135,7 +136,7 @@ def main():
     months = df["month"]
     y = df[TARGET_COL].to_numpy()
 
-    out = []
+    out, chosen = [], []
     for test_year, tr, va, te in yearly_splits(months):
         t0 = time.time()
         tr, va, te = tr.to_numpy(), va.to_numpy(), te.to_numpy()
@@ -150,6 +151,8 @@ def main():
             for name, (build, grid) in MODELS.items():
                 p, best = tune_and_forecast(build, grid, X, y, tr, va, te)
                 preds[f"{name}_{spec}"] = p
+                # remember which hyperparameters won this year
+                chosen.append({"test_year": test_year, "model": f"{name}_{spec}", **best})
         out.append(preds)
         print(f"  {test_year}: {te.sum():,} test rows, {time.time() - t0:.0f}s")
 
@@ -157,6 +160,9 @@ def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     preds.to_csv(PREDICTIONS_FILE, index=False)
     print(f"Saved {len(preds):,} out-of-sample forecasts -> {PREDICTIONS_FILE}")
+
+    pd.DataFrame(chosen).to_csv(HYPERPARAMS_FILE, index=False)
+    print(f"Saved chosen hyperparameters -> {HYPERPARAMS_FILE}")
 
 
 if __name__ == "__main__":

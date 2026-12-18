@@ -1,5 +1,5 @@
 """
-step05_evaluate.py — score the out-of-sample forecasts from step 04.
+step05_evaluate.py — score the out-of-sample forecasts from steps 04 and 04b.
 
 Three measures:
 
@@ -21,13 +21,13 @@ Three measures:
    returns, because portfolio returns add up in simple returns.)
 
 Run:     python src/step05_evaluate.py
-Input:   results/predictions.csv
+Input:   results/predictions.csv (+ results/predictions_nn.csv if it exists)
 Output:  results/table_r2.csv, results/table_portfolios.csv
 """
 import numpy as np
 import pandas as pd
 
-from config import PREDICTIONS_FILE, RESULTS, TARGET_COL
+from config import PREDICTIONS_FILE, PREDICTIONS_NN_FILE, RESULTS, TARGET_COL
 
 N_GROUPS = 5        # quintiles (with ~85 stocks, deciles would hold only ~8)
 NW_LAGS = 3         # Newey-West lags for the Diebold-Mariano test
@@ -65,8 +65,17 @@ def long_short(df, model):
     return df.groupby("month")[[model, TARGET_COL]].apply(one_month)
 
 
-def main():
+def load_predictions():
+    """All forecasts side by side: one row per stock-month, one column per model."""
     df = pd.read_csv(PREDICTIONS_FILE)
+    if PREDICTIONS_NN_FILE.exists():
+        nn = pd.read_csv(PREDICTIONS_NN_FILE).drop(columns=[TARGET_COL])
+        df = df.merge(nn, on=["Ticker", "month"], how="left")
+    return df
+
+
+def main():
+    df = load_predictions()
     models = [c for c in df.columns if c not in ("Ticker", "month", TARGET_COL)]
     print(f"Test period: {df['month'].min()} to {df['month'].max()}, "
           f"{df['month'].nunique()} months, {len(df):,} stock-months\n")

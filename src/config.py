@@ -116,8 +116,9 @@ RANDOM_SEED = 42
 # Results (Lesson 4)
 # ---------------------------------------------------------------------
 PREDICTIONS_FILE = RESULTS / "predictions.csv"
+PREDICTIONS_NN_FILE = RESULTS / "predictions_nn.csv"
+HYPERPARAMS_FILE = RESULTS / "hyperparams.csv"
+HYPERPARAMS_NN_FILE = RESULTS / "hyperparams_nn.csv"
 # GKX's 3-characteristic OLS benchmark: size, value, momentum
 OLS3_FEATURES = ["log_assets", "bm", "mom_12m"]
 
-# Robustness (Lesson 5): cap the fitting target at these percentiles
-WINSOR_QUANTILES = (0.01, 0.99)
