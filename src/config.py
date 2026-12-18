@@ -21,6 +21,7 @@ RESULTS = ROOT / "results"
 BLOOMBERG_FILE = DATA_RAW / "cleaned_ftse100_data.csv"   # all 91 firms, missing values kept
 OLD_PANEL_FILE = DATA_RAW / "Data with macro.csv"        # dissertation file: only used for Total Asset
 MACRO_FILE = DATA_RAW / "Macro.xlsx"
+YAHOO_PRICES_FILE = DATA_RAW / "yahoo_prices.csv"           # step 00 download
 
 # Processed outputs (one per step)
 CLEAN_PANEL_FILE = DATA_PROCESSED / "panel_clean.csv"      # step 01
