@@ -77,19 +77,28 @@ def train_with_early_stopping(layers, alpha, lr, seed, X_tr, y_tr, X_va, y_va):
     return best_net, best_score, best_epoch
 
 
-def main():
+def load_panel():
     df = pd.read_csv(MODEL_PANEL_FILE)
     df["month"] = pd.PeriodIndex(df["month"], freq="M")
-    X = df[FEATURE_COLS].to_numpy()
+    return df
 
-    # Returns are tiny numbers (sd ~ 0.08); networks train better on a target
-    # with sd ~ 1. We divide by a constant and multiply forecasts back.
+
+def forecast_networks(df, base_seed=RANDOM_SEED, verbose=True):
+    """
+    Run NN1-NN3 over every test year. `base_seed` sets all the random starts:
+    tuning uses base_seed, the ensemble uses base_seed, base_seed+1, ...
+    Returns (forecasts DataFrame, chosen-hyperparameters DataFrame).
+    Lesson 6b calls this with other base seeds to test robustness.
+    """
+    X = df[FEATURE_COLS].to_numpy()
     y = df[TARGET_COL].to_numpy()
 
     out, chosen = [], []
     for test_year, tr, va, te in yearly_splits(df["month"]):
         t0 = time.time()
         tr, va, te = tr.to_numpy(), va.to_numpy(), te.to_numpy()
+        # Returns are tiny numbers (sd ~ 0.08); networks train better on a
+        # target with sd ~ 1. Divide by a constant, multiply forecasts back.
         scale = y[tr].std()                         # from training data only
         y_s = y / scale
         preds = df.loc[te, ["Ticker", "month", TARGET_COL]].copy()
@@ -99,7 +108,7 @@ def main():
             best = None
             for alpha, lr in product(GRID["alpha"], GRID["lr"]):
                 _, score, epoch = train_with_early_stopping(
-                    layers, alpha, lr, RANDOM_SEED, X[tr], y_s[tr], X[va], y_s[va])
+                    layers, alpha, lr, base_seed, X[tr], y_s[tr], X[va], y_s[va])
                 if best is None or score > best["val_r2"]:
                     best = {"alpha": alpha, "lr": lr, "val_r2": score, "epochs": epoch}
 
@@ -107,18 +116,23 @@ def main():
             forecasts = []
             for s in range(N_SEEDS):
                 net, _, _ = train_with_early_stopping(
-                    layers, best["alpha"], best["lr"], RANDOM_SEED + s,
+                    layers, best["alpha"], best["lr"], base_seed + s,
                     X[tr], y_s[tr], X[va], y_s[va])
                 forecasts.append(net.predict(X[te]) * scale)
             preds[name] = np.mean(forecasts, axis=0)
             chosen.append({"test_year": test_year, "model": name, **best})
 
         out.append(preds)
-        print(f"  {test_year}: {te.sum():,} test rows, {time.time() - t0:.0f}s")
+        if verbose:
+            print(f"  {test_year}: {te.sum():,} test rows, {time.time() - t0:.0f}s")
+    return pd.concat(out), pd.DataFrame(chosen)
 
+
+def main():
+    preds, chosen = forecast_networks(load_panel())
     RESULTS.mkdir(parents=True, exist_ok=True)
-    pd.concat(out).to_csv(PREDICTIONS_NN_FILE, index=False)
-    pd.DataFrame(chosen).to_csv(HYPERPARAMS_NN_FILE, index=False)
+    preds.to_csv(PREDICTIONS_NN_FILE, index=False)
+    chosen.to_csv(HYPERPARAMS_NN_FILE, index=False)
     print(f"Saved -> {PREDICTIONS_NN_FILE} and {HYPERPARAMS_NN_FILE.name}")
 
 
