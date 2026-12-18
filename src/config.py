@@ -43,6 +43,20 @@ FINANCIALS = ["ADM LN Equity", "AV  LN Equity", "BARC LN Equity", "BEZ LN Equity
               "MNG LN Equity", "NWG LN Equity", "PHNX LN Equity", "PRU LN Equity",
               "STAN LN Equity"]
 
+# Months where Bloomberg's PX_LAST shows a FAKE return: the company paid a
+# large capital return together with a share consolidation, so the price
+# per share jumps but shareholders lost nothing. Found by comparing with
+# Yahoo Finance (check_yahoo.py). The return for these months is set to
+# missing in step 01. Each event should be checked against the company's
+# announcement before the paper is finalised.
+CORPORATE_ACTION_MONTHS = [
+    ("IHG LN Equity", "2005-06"),    # capital return + share consolidation
+    ("MRO LN Equity", "2007-08"),    # capital return + share consolidation
+    ("UU  LN Equity", "2008-07"),    # capital return + share consolidation
+    ("MRO LN Equity", "2016-01"),    # capital return + share consolidation
+    ("AV  LN Equity", "2022-05"),    # B-share capital return + share consolidation
+]
+
 # ---------------------------------------------------------------------
 # Column groups (names exactly as Bloomberg exported them)
 # ---------------------------------------------------------------------
@@ -104,3 +118,6 @@ RANDOM_SEED = 42
 PREDICTIONS_FILE = RESULTS / "predictions.csv"
 # GKX's 3-characteristic OLS benchmark: size, value, momentum
 OLS3_FEATURES = ["log_assets", "bm", "mom_12m"]
+
+# Robustness (Lesson 5): cap the fitting target at these percentiles
+WINSOR_QUANTILES = (0.01, 0.99)

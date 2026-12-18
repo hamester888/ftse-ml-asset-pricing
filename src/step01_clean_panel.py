@@ -13,6 +13,7 @@ What this script does:
   2. Adds Total Asset from the old dissertation file (not in the new file).
   3. Removes duplicate month rows (Bloomberg's extra fiscal-date rows).
   4. Rebuilds monthly log returns from prices.
+  5. Sets 5 fake corporate-action returns to missing (list in config.py).
 
 Run:     python src/step01_clean_panel.py
 Output:  data/processed/panel_clean.csv
@@ -21,7 +22,8 @@ import numpy as np
 import pandas as pd
 
 from config import (BLOOMBERG_FILE, OLD_PANEL_FILE, CLEAN_PANEL_FILE, DATA_PROCESSED,
-                    PRICE_COL, MARKET_COLS, ACCOUNTING_COLS, EXCLUDE_TICKERS, FINANCIALS)
+                    PRICE_COL, MARKET_COLS, ACCOUNTING_COLS, EXCLUDE_TICKERS, FINANCIALS,
+                    CORPORATE_ACTION_MONTHS)
 
 
 def one_row_per_month(df):
@@ -73,6 +75,13 @@ def add_returns(df):
     gap = (df["month"] - g["month"].shift(1)).apply(lambda x: x.n if pd.notna(x) else np.nan)
     df.loc[gap != 1, "ret"] = np.nan
     print(f"  rows with a gap before them (return set to missing): {(gap > 1).sum()}")
+
+    # fake returns from capital returns + share consolidations (see config.py)
+    fake = pd.MultiIndex.from_frame(df[["Ticker", "month"]].astype(str)).isin(
+        CORPORATE_ACTION_MONTHS)
+    print(f"  corporate-action months set to missing: {fake.sum()} "
+          f"(returns were {np.round(df.loc[fake, 'ret'].values, 3).tolist()})")
+    df.loc[fake, "ret"] = np.nan
     return df
 
 
