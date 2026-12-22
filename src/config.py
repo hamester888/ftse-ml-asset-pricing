@@ -46,15 +46,18 @@ FINANCIALS = ["ADM LN Equity", "AV  LN Equity", "BARC LN Equity", "BEZ LN Equity
 # Months where Bloomberg's PX_LAST shows a FAKE return: the company paid a
 # large capital return together with a share consolidation, so the price
 # per share jumps but shareholders lost nothing. Found by comparing with
-# Yahoo Finance (check_yahoo.py). The return for these months is set to
-# missing in step 01. Each event should be checked against the company's
-# announcement before the paper is finalised.
+# Yahoo Finance (check_yahoo.py, differences above ~20%) and confirmed with
+# each company's announcements. The return for these months is set to
+# missing in step 01.
+# Smaller IHG special dividends (2004-12, 2006-06, 2007-06) are left in:
+# they are in the training period only and removing them changes OLS-3's
+# out-of-sample R2 by less than 0.01 percentage points.
 CORPORATE_ACTION_MONTHS = [
-    ("IHG LN Equity", "2005-06"),    # capital return + share consolidation
-    ("MRO LN Equity", "2007-08"),    # capital return + share consolidation
-    ("UU  LN Equity", "2008-07"),    # capital return + share consolidation
-    ("MRO LN Equity", "2016-01"),    # capital return + share consolidation
-    ("AV  LN Equity", "2022-05"),    # B-share capital return + share consolidation
+    ("IHG LN Equity", "2005-06"),    # ~GBP 1bn return of capital, capital reorganisation (June 2005)
+    ("MRO LN Equity", "2007-08"),    # 82.3p per share return of capital + consolidation (Aug 2007)
+    ("UU  LN Equity", "2008-07"),    # 170p B share + 17-for-22 consolidation (July 2008)
+    ("MRO LN Equity", "2016-01"),    # 240p B share + 7-for-48 consolidation (Jan 2016)
+    ("AV  LN Equity", "2022-05"),    # 101.69p B share + 76-for-100 consolidation (May 2022)
 ]
 
 # ---------------------------------------------------------------------

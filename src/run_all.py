@@ -28,6 +28,7 @@ STEPS = [
     "step06_nn_seeds.py",          # NN robustness across seeds (~14 min)
     "step07_importance.py",        # variable importance and figure
     "step08_final_tables.py",      # paper tables and figure
+    "step09_latex_tables.py",      # LaTeX versions of the tables, in paper/tables
 ]
 
 

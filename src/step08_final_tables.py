@@ -14,6 +14,7 @@ Outputs (in results/):
   table1_r2.csv          R²oos and Diebold-Mariano t vs OLS3, chars and chars x macro
   table2_portfolios.csv  long, short and long-short quintile portfolios
   table3_robustness.csv  R²oos and long-short return by subperiod and without financials
+  table4_post2020.csv    2020-2025 with and without the two largest crash months
   fig_cumulative.png     cumulative long-short return, OLS3 vs best ML models
 
 Robustness:
@@ -129,6 +130,27 @@ def table3(df):
     return t
 
 
+def table4(df):
+    """
+    Is the post-2020 breakdown only the two crash months? Returns are dated by
+    the month they are EARNED (formation month + 1). We score 2020-2025 with
+    and without November 2020 (vaccine news) and January 2022.
+    """
+    earned = pd.PeriodIndex(df["month"], freq="M") + 1
+    crash = earned.isin([pd.Period("2020-11", "M"), pd.Period("2022-01", "M")])
+    post = earned >= pd.Period("2020-01", "M")
+    rows = []
+    for label, mask in [("2020-2025", post), ("2020-2025 excl. Nov 2020, Jan 2022", post & ~crash)]:
+        d = df[mask]
+        for m in ROBUST_MODELS:
+            ls = legs(d, m)["ls"]
+            rows.append({"sample": label, "model": m,
+                         "R2_%": 100 * r2_zero(d[TARGET_COL], d[m]),
+                         "LS_%": 100 * ls.mean(), "t": newey_west_t(ls.to_numpy()),
+                         "months": len(ls)})
+    return pd.DataFrame(rows).set_index(["sample", "model"])
+
+
 # ---------------------------------------------------------------------
 # Figure
 # ---------------------------------------------------------------------
@@ -179,16 +201,17 @@ def main():
     print(f"Test period: {df['month'].min()} to {df['month'].max()}, "
           f"{df['month'].nunique()} months, {len(df):,} stock-months\n")
 
-    t1, t2, t3 = table1(df), table2(df), table3(df)
+    t1, t2, t3, t4 = table1(df), table2(df), table3(df), table4(df)
     for name, t, title in [("table1_r2.csv", t1, "Table 1: out-of-sample R² (%) and DM t vs OLS3"),
                            ("table2_portfolios.csv", t2, "Table 2: quintile portfolios (% per month)"),
-                           ("table3_robustness.csv", t3, "Table 3: robustness")]:
+                           ("table3_robustness.csv", t3, "Table 3: robustness"),
+                           ("table4_post2020.csv", t4, "Table 4: 2020-2025 with and without crash months")]:
         print(f"=== {title} ===")
         print(t.round(3).to_string(), "\n")
         t.round(4).to_csv(RESULTS / name)
 
     figure(df, RESULTS / "fig_cumulative.png")
-    print(f"Saved -> table1_r2.csv, table2_portfolios.csv, table3_robustness.csv, "
+    print(f"Saved -> table1_r2.csv ... table4_post2020.csv, "
           f"fig_cumulative.png in {RESULTS}")
 
 
